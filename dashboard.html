@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Pedal Interpretation System — Live Dashboard</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#0f0f1a;color:#ecf0f1;min-height:100vh;padding:1rem}
+h1{font-size:18px;font-weight:500;color:#ecf0f1}
+.dash{display:flex;flex-direction:column;gap:14px}
+.row{display:grid;gap:12px}
+.row-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:900px){.row-4{grid-template-columns:repeat(2,1fr)}.row-3{grid-template-columns:1fr 1fr}.row-2{grid-template-columns:1fr}}
+@media(max-width:600px){.row-4,.row-3,.row-2{grid-template-columns:1fr}}
+.card{background:#1a1a2e;border:0.5px solid #2a2a3e;border-radius:12px;padding:1rem 1.25rem}
+.metric-card{background:#16213e;border-radius:8px;padding:.875rem 1rem}
+.metric-label{font-size:12px;color:#8892a4;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.metric-value{font-size:22px;font-weight:500;color:#ecf0f1}
+.metric-unit{font-size:13px;color:#8892a4;margin-left:2px}
+.section-title{font-size:11px;font-weight:500;color:#8892a4;margin-bottom:10px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.05em}
+.slider-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.slider-label{font-size:12px;color:#8892a4;min-width:88px}
+.slider-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;background:#2a2a3e;border-radius:2px;outline:none;cursor:pointer}
+.slider-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:#378ADD;border-radius:50%;cursor:pointer}
+.slider-row input[type=range]::-moz-range-thumb{width:14px;height:14px;background:#378ADD;border-radius:50%;border:none;cursor:pointer}
+.slider-val{font-size:12px;font-weight:500;color:#ecf0f1;min-width:46px;text-align:right}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:0.5px solid #2a2a3e}
+.toggle-row:last-of-type{border-bottom:none}
+.toggle-label{font-size:13px;color:#ecf0f1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.toggle-sub{font-size:11px;color:#8892a4;display:block;width:100%;margin-top:1px;padding-left:24px}
+.switch{position:relative;width:36px;height:20px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.knob{position:absolute;inset:0;background:#2a2a3e;border-radius:20px;cursor:pointer;transition:background .2s}
+.switch input:checked+.knob{background:#1D9E75}
+.knob:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s}
+.switch input:checked+.knob:before{transform:translateX(16px)}
+.sensor-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;flex-shrink:0}
+.badge-on{background:#0a2e1e;color:#1D9E75;border:0.5px solid #1D9E75}
+.badge-off{background:#2e0a0a;color:#E24B4A;border:0.5px solid #E24B4A}
+.badge-warn{background:#2e1f0a;color:#EF9F27;border:0.5px solid #EF9F27}
+.bar-bg{height:6px;background:#2a2a3e;border-radius:3px;overflow:hidden;margin-top:6px}
+.bar-fill{height:100%;border-radius:3px;transition:width .12s}
+select{padding:6px 10px;font-size:12px;border:0.5px solid #2a2a3e;border-radius:8px;background:#16213e;color:#ecf0f1;cursor:pointer;outline:none}
+select:hover{border-color:#378ADD}
+input[type=number]{width:80px;padding:5px 8px;font-size:13px;border:0.5px solid #2a2a3e;border-radius:8px;background:#16213e;color:#ecf0f1;outline:none}
+input[type=number]:focus{border-color:#378ADD}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;font-size:12px;border:0.5px solid #2a2a3e;border-radius:8px;background:transparent;color:#ecf0f1;cursor:pointer;transition:background .15s}
+.btn:hover{background:#2a2a3e}
+.warning-banner{display:none;background:#2e1f0a;border:0.5px solid #EF9F27;border-radius:8px;padding:7px 10px;font-size:12px;color:#EF9F27;align-items:center;gap:7px;margin-top:8px}
+.warning-banner.show{display:flex}
+.danger-banner{display:none;background:#2e0a0a;border:0.5px solid #E24B4A;border-radius:8px;padding:7px 10px;font-size:12px;color:#E24B4A;align-items:center;gap:7px;margin-top:8px}
+.danger-banner.show{display:flex}
+.pipe-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:6px}
+.pipe-box{display:flex;flex-direction:column;align-items:center;gap:3px}
+.pipe-label{padding:5px 8px;border-radius:6px;font-size:10px;font-weight:600;text-align:center;min-width:82px;letter-spacing:.02em}
+.pipe-val{font-size:11px;font-weight:500;color:#ecf0f1;text-align:center;min-width:82px}
+.pipe-arrow{font-size:16px;color:#4a4a6e;padding:0 2px}
+.chart-wrap{position:relative;width:100%;height:200px}
+.chart-wrap-sm{position:relative;width:100%;height:160px}
+.header-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:12px;border-bottom:0.5px solid #2a2a3e;flex-wrap:wrap;gap:8px}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot-green{background:#1D9E75}
+.dot-red{background:#E24B4A}
+.dot-yellow{background:#EF9F27}
+#sys-status{font-size:12px;color:#8892a4;line-height:2}
+.legend-row{display:flex;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#8892a4}
+.legend-sq{width:10px;height:3px;border-radius:2px;flex-shrink:0}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+@media(max-width:700px){.metrics-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ── Proximity sensor panel ── */
+.prox-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media(max-width:600px){.prox-grid{grid-template-columns:1fr}}
+.prox-sensor{background:#16213e;border-radius:8px;padding:.75rem 1rem;border:0.5px solid #2a2a3e;transition:border-color .2s}
+.prox-sensor.alert-warn{border-color:#EF9F27}
+.prox-sensor.alert-danger{border-color:#E24B4A}
+.prox-sensor.sensor-off{opacity:.45}
+.prox-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.prox-name{font-size:12px;font-weight:600;color:#ecf0f1;display:flex;align-items:center;gap:6px}
+.prox-dist{font-size:20px;font-weight:500;color:#ecf0f1;margin:4px 0 2px}
+.prox-dist-unit{font-size:11px;color:#8892a4}
+.prox-bar-bg{height:5px;background:#2a2a3e;border-radius:3px;overflow:hidden;margin-bottom:8px}
+.prox-bar-fill{height:100%;border-radius:3px;transition:width .15s,background .15s}
+.prox-vol-row{display:flex;align-items:center;gap:8px;margin-top:4px}
+.prox-vol-label{font-size:11px;color:#8892a4;min-width:46px}
+.prox-vol-row input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:#2a2a3e;border-radius:2px;outline:none;cursor:pointer}
+.prox-vol-row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;background:#EF9F27;border-radius:50%;cursor:pointer}
+.prox-vol-row input[type=range]::-moz-range-thumb{width:12px;height:12px;background:#EF9F27;border-radius:50%;border:none;cursor:pointer}
+.prox-vol-val{font-size:11px;color:#ecf0f1;min-width:30px;text-align:right}
+.car-radar{position:relative;width:180px;height:180px;margin:0 auto}
+.car-radar svg{width:100%;height:100%}
+.radar-legend{display:flex;gap:12px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.radar-legend span{font-size:10px;color:#8892a4;display:flex;align-items:center;gap:4px}
+.radar-legend span:before{content:'';width:8px;height:8px;border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+<div class="dash">
+
+<div class="header-bar">
+  <div>
+    <h1><i class="ti ti-car" style="font-size:18px;vertical-align:-2px;margin-right:6px" aria-hidden="true"></i>AI Pedal Interpretation System</h1>
+    <div style="font-size:12px;color:#8892a4;margin-top:3px">Hybrid Neural ODE + Residual Control &nbsp;|&nbsp; Live Dashboard</div>
+  </div>
+  <div class="header-right">
+    <span id="hdr-mode" class="sensor-badge badge-on">NORMAL</span>
+    <span id="hdr-ai" class="sensor-badge badge-on"><span class="status-dot dot-green"></span>AI ACTIVE</span>
+    <span id="hdr-time" style="font-size:12px;color:#8892a4">t = 0.00 s</span>
+  </div>
+</div>
+
+<!-- Metric cards -->
+<div class="row row-4">
+  <div class="metric-card">
+    <div class="metric-label"><i class="ti ti-steering-wheel" style="font-size:14px" aria-hidden="true"></i>pedal angle</div>
+    <div class="metric-value" id="m-pedal">0<span class="metric-unit">%</span></div>
+    <div class="bar-bg"><div class="bar-fill" id="bar-pedal" style="background:#378ADD;width:0%"></div></div>
+  </div>
+
+  <!-- Tachometer (replaces acceleration card) -->
+  <div class="metric-card" style="padding:.5rem .75rem">
+    <div class="metric-label" style="margin-bottom:2px"><i class="ti ti-rotate-clockwise" style="font-size:14px" aria-hidden="true"></i>engine RPM</div>
+    <canvas id="gauge-rpm" width="160" height="100" style="display:block;margin:0 auto;width:160px;height:100px"></canvas>
+    <div style="text-align:center;font-size:13px;font-weight:500;color:#ecf0f1;margin-top:1px" id="m-rpm">0 <span style="font-size:11px;color:#8892a4">rpm</span></div>
+    <div style="margin-top:6px">
+      <div style="font-size:10px;color:#8892a4;margin-bottom:3px;display:flex;justify-content:space-between"><span>acceleration</span><span id="m-accel-val">0.00 m/s²</span></div>
+      <div style="height:4px;background:#2a2a3e;border-radius:2px;overflow:hidden">
+        <div id="bar-accel-small" style="height:100%;border-radius:2px;width:0%;background:#1D9E75;transition:width .1s,background .1s"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="metric-card">
+    <div class="metric-label"><i class="ti ti-circle-minus" style="font-size:14px" aria-hidden="true"></i>braking</div>
+    <div class="metric-value" id="m-brake">0.00<span class="metric-unit">m/s²</span></div>
+    <div class="bar-bg"><div class="bar-fill" id="bar-brake" style="background:#E24B4A;width:0%"></div></div>
+  </div>
+
+  <!-- Speedometer (replaces vehicle speed card) -->
+  <div class="metric-card" style="padding:.5rem .75rem">
+    <div class="metric-label" style="margin-bottom:2px"><i class="ti ti-gauge" style="font-size:14px" aria-hidden="true"></i>vehicle speed</div>
+    <canvas id="gauge-spd" width="160" height="100" style="display:block;margin:0 auto;width:160px;height:100px"></canvas>
+    <div style="text-align:center;font-size:13px;font-weight:500;color:#ecf0f1;margin-top:1px" id="m-speed">0 <span style="font-size:11px;color:#8892a4">km/h</span></div>
+  </div>
+</div>
+
+<!-- Controls row -->
+<div class="row row-3">
+
+  <!-- Pedal controls -->
+  <div class="card">
+    <div class="section-title"><i class="ti ti-steering-wheel" aria-hidden="true"></i>pedal controls</div>
+    <div class="slider-row">
+      <span class="slider-label">accel pedal</span>
+      <input type="range" min="0" max="100" step="1" value="0" id="sl-accel"/>
+      <span class="slider-val" id="sv-accel">0%</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">brake pedal</span>
+      <input type="range" min="0" max="100" step="1" value="10" id="sl-brake"/>
+      <span class="slider-val" id="sv-brake">10%</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">pedal rate</span>
+      <input type="range" min="0" max="100" step="1" value="10" id="sl-rate"/>
+      <span class="slider-val" id="sv-rate">10%/s</span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-label">road slope</span>
+      <input type="range" min="-15" max="15" step="1" value="0" id="sl-slope"/>
+      <span class="slider-val" id="sv-slope">0°</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select id="drive-mode">
+        <option value="NORMAL">Normal — full AI</option>
+        <option value="SPORT">Sport — reduced AI</option>
+        <option value="RAW">Raw — AI off</option>
+      </select>
+      <select id="driver-profile">
+        <option value="smooth">Smooth driver</option>
+        <option value="jerky" selected>Jerky driver</option>
+        <option value="highway">Highway cruise</option>
+        <option value="stop_go">Stop &amp; go city</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Sensor controls -->
+  <div class="card">
+    <div class="section-title"><i class="ti ti-radar" aria-hidden="true"></i>sensor controls</div>
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <i class="ti ti-radar" style="font-size:15px" aria-hidden="true"></i>
+        proximity sensor
+        <span class="sensor-badge badge-on" id="badge-prox">ON</span>
+        <span class="toggle-sub">obstacle detection</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="tog-prox" checked/><span class="knob"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <i class="ti ti-engine" style="font-size:15px" aria-hidden="true"></i>
+        pedal sensor
+        <span class="sensor-badge badge-on" id="badge-pedal-s">ON</span>
+        <span class="toggle-sub">input validation</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="tog-pedal-s" checked/><span class="knob"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <i class="ti ti-cpu" style="font-size:15px" aria-hidden="true"></i>
+        AI smoothing
+        <span class="sensor-badge badge-on" id="badge-ai">ON</span>
+        <span class="toggle-sub">neural ODE + residual</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="tog-ai" checked/><span class="knob"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <i class="ti ti-shield" style="font-size:15px" aria-hidden="true"></i>
+        safety clamp
+        <span class="sensor-badge badge-on" id="badge-safety">ON</span>
+        <span class="toggle-sub">hard limits enforced</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="tog-safety" checked/><span class="knob"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div class="toggle-label">
+        <i class="ti ti-parking-brake" style="font-size:15px" aria-hidden="true"></i>
+        handbrake
+        <span class="sensor-badge badge-off" id="badge-hb">OFF</span>
+        <span class="toggle-sub">applies 20–30% braking force</span>
+      </div>
+      <label class="switch"><input type="checkbox" id="tog-hb"/><span class="knob" style=""></span></label>
+    </div>
+    <div id="warn-safety" class="warning-banner"><i class="ti ti-alert-triangle" aria-hidden="true"></i>Safety clamp disabled — hard limits NOT enforced</div>
+    <div id="warn-ai" class="warning-banner"><i class="ti ti-alert-triangle" aria-hidden="true"></i>AI smoothing off — deterministic only</div>
+  </div>
+
+  <!-- Safety / System Status -->
+  <div class="card">
+    <div class="section-title"><i class="ti ti-activity" aria-hidden="true"></i>system status</div>
+    <div id="warn-prox" class="danger-banner"><i class="ti ti-alert-octagon" aria-hidden="true"></i>Proximity sensor OFF — no obstacle detection</div>
+    <div id="sys-status" style="margin-top:8px"></div>
+  </div>
+
+</div>
+
+<!-- Pipeline -->
+<div class="card">
+  <div class="section-title"><i class="ti ti-git-branch" aria-hidden="true"></i>processing pipeline — live signal trace</div>
+  <div class="pipe-row" id="pipeline-row"></div>
+</div>
+
+<!-- Proximity Sensors Panel -->
+<div class="card">
+  <div class="section-title"><i class="ti ti-radar-2" aria-hidden="true"></i>proximity sensors — parking &amp; obstacle detection</div>
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+
+    <!-- 4 sensor cards -->
+    <div style="flex:1;min-width:280px">
+      <div class="prox-grid" id="prox-grid">
+
+        <!-- FRONT -->
+        <div class="prox-sensor" id="ps-front">
+          <div class="prox-header">
+            <div class="prox-name"><i class="ti ti-arrow-up" style="font-size:13px"></i>Front</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="sensor-badge badge-on" id="pbadge-front">ON</span>
+              <label class="switch"><input type="checkbox" id="ptog-front" checked onchange="proxToggle('front',this.checked)"><span class="knob"></span></label>
+            </div>
+          </div>
+          <div class="prox-dist" id="pdist-front">—<span class="prox-dist-unit"> m</span></div>
+          <div class="prox-bar-bg"><div class="prox-bar-fill" id="pbar-front" style="width:0%;background:#1D9E75"></div></div>
+          <div class="prox-vol-row">
+            <span class="prox-vol-label"><i class="ti ti-volume" style="font-size:12px"></i> beep</span>
+            <input type="range" min="0" max="100" value="80" id="pvol-front" oninput="proxVolChange('front',this.value)">
+            <span class="prox-vol-val" id="pvv-front">80%</span>
+          </div>
+        </div>
+
+        <!-- REAR -->
+        <div class="prox-sensor" id="ps-rear">
+          <div class="prox-header">
+            <div class="prox-name"><i class="ti ti-arrow-down" style="font-size:13px"></i>Rear</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="sensor-badge badge-on" id="pbadge-rear">ON</span>
+              <label class="switch"><input type="checkbox" id="ptog-rear" checked onchange="proxToggle('rear',this.checked)"><span class="knob"></span></label>
+            </div>
+          </div>
+          <div class="prox-dist" id="pdist-rear">—<span class="prox-dist-unit"> m</span></div>
+          <div class="prox-bar-bg"><div class="prox-bar-fill" id="pbar-rear" style="width:0%;background:#1D9E75"></div></div>
+          <div class="prox-vol-row">
+            <span class="prox-vol-label"><i class="ti ti-volume" style="font-size:12px"></i> beep</span>
+            <input type="range" min="0" max="100" value="80" id="pvol-rear" oninput="proxVolChange('rear',this.value)">
+            <span class="prox-vol-val" id="pvv-rear">80%</span>
+          </div>
+        </div>
+
+        <!-- LEFT -->
+        <div class="prox-sensor" id="ps-left">
+          <div class="prox-header">
+            <div class="prox-name"><i class="ti ti-arrow-left" style="font-size:13px"></i>Left</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="sensor-badge badge-on" id="pbadge-left">ON</span>
+              <label class="switch"><input type="checkbox" id="ptog-left" checked onchange="proxToggle('left',this.checked)"><span class="knob"></span></label>
+            </div>
+          </div>
+          <div class="prox-dist" id="pdist-left">—<span class="prox-dist-unit"> m</span></div>
+          <div class="prox-bar-bg"><div class="prox-bar-fill" id="pbar-left" style="width:0%;background:#1D9E75"></div></div>
+          <div class="prox-vol-row">
+            <span class="prox-vol-label"><i class="ti ti-volume" style="font-size:12px"></i> beep</span>
+            <input type="range" min="0" max="100" value="80" id="pvol-left" oninput="proxVolChange('left',this.value)">
+            <span class="prox-vol-val" id="pvv-left">80%</span>
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="prox-sensor" id="ps-right">
+          <div class="prox-header">
+            <div class="prox-name"><i class="ti ti-arrow-right" style="font-size:13px"></i>Right</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="sensor-badge badge-on" id="pbadge-right">ON</span>
+              <label class="switch"><input type="checkbox" id="ptog-right" checked onchange="proxToggle('right',this.checked)"><span class="knob"></span></label>
+            </div>
+          </div>
+          <div class="prox-dist" id="pdist-right">—<span class="prox-dist-unit"> m</span></div>
+          <div class="prox-bar-bg"><div class="prox-bar-fill" id="pbar-right" style="width:0%;background:#1D9E75"></div></div>
+          <div class="prox-vol-row">
+            <span class="prox-vol-label"><i class="ti ti-volume" style="font-size:12px"></i> beep</span>
+            <input type="range" min="0" max="100" value="80" id="pvol-right" oninput="proxVolChange('right',this.value)">
+            <span class="prox-vol-val" id="pvv-right">80%</span>
+          </div>
+        </div>
+
+      </div><!-- end prox-grid -->
+
+      <!-- Alert banners -->
+      <div id="prox-danger" class="danger-banner"><i class="ti ti-alert-octagon"></i><span id="prox-danger-txt">Collision risk detected!</span></div>
+      <div id="prox-warn"   class="warning-banner" style="margin-top:6px"><i class="ti ti-alert-triangle"></i><span id="prox-warn-txt">Obstacle nearby</span></div>
+    </div>
+
+    <!-- Radar top-view -->
+    <div style="min-width:200px">
+      <div style="font-size:11px;color:#8892a4;text-align:center;margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em">top view</div>
+      <div class="car-radar">
+        <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" id="radar-svg">
+          <!-- Range rings -->
+          <circle cx="90" cy="90" r="75" fill="none" stroke="#2a2a3e" stroke-width="0.5"/>
+          <circle cx="90" cy="90" r="50" fill="none" stroke="#2a2a3e" stroke-width="0.5"/>
+          <circle cx="90" cy="90" r="25" fill="none" stroke="#2a2a3e" stroke-width="0.5"/>
+          <!-- Cross hairs -->
+          <line x1="90" y1="15" x2="90" y2="165" stroke="#2a2a3e" stroke-width="0.5"/>
+          <line x1="15" y1="90" x2="165" y2="90" stroke="#2a2a3e" stroke-width="0.5"/>
+          <!-- Car body -->
+          <rect x="72" y="62" width="36" height="56" rx="5" fill="#1a1a2e" stroke="#378ADD" stroke-width="1.5"/>
+          <!-- Windscreen -->
+          <rect x="76" y="66" width="28" height="16" rx="2" fill="#378ADD" opacity=".25"/>
+          <!-- Rear window -->
+          <rect x="76" y="98" width="28" height="12" rx="2" fill="#378ADD" opacity=".15"/>
+          <!-- Sensor dots -->
+          <circle cx="90" cy="58" r="5" id="rdot-front" fill="#1D9E75"/>
+          <circle cx="90" cy="122" r="5" id="rdot-rear"  fill="#1D9E75"/>
+          <circle cx="68" cy="90" r="5" id="rdot-left"  fill="#1D9E75"/>
+          <circle cx="112" cy="90" r="5" id="rdot-right" fill="#1D9E75"/>
+          <!-- Sensor beams (arcs) — updated by JS -->
+          <path id="rbeam-front" d="" fill="rgba(29,158,117,0.12)" stroke="rgba(29,158,117,0.4)" stroke-width="0.5"/>
+          <path id="rbeam-rear"  d="" fill="rgba(29,158,117,0.12)" stroke="rgba(29,158,117,0.4)" stroke-width="0.5"/>
+          <path id="rbeam-left"  d="" fill="rgba(29,158,117,0.12)" stroke="rgba(29,158,117,0.4)" stroke-width="0.5"/>
+          <path id="rbeam-right" d="" fill="rgba(29,158,117,0.12)" stroke="rgba(29,158,117,0.4)" stroke-width="0.5"/>
+          <!-- Distance ring labels -->
+          <text x="93" y="38"  font-size="7" fill="#5a6580">5m</text>
+          <text x="93" y="63"  font-size="7" fill="#5a6580">2m</text>
+          <text x="93" y="88"  font-size="7" fill="#5a6580">0</text>
+        </svg>
+      </div>
+      <div class="radar-legend">
+        <span style="color:#1D9E75"><span style="background:#1D9E75;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px"></span>clear</span>
+        <span style="color:#EF9F27"><span style="background:#EF9F27;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px"></span>warn</span>
+        <span style="color:#E24B4A"><span style="background:#E24B4A;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px"></span>danger</span>
+        <span style="color:#4a4a6e"><span style="background:#4a4a6e;width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px"></span>off</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Accel + Brake charts -->
+<div class="row row-2">
+  <div class="card">
+    <div class="section-title"><i class="ti ti-chart-line" aria-hidden="true"></i>acceleration — raw vs AI-smoothed vs final</div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-sq" style="background:#E24B4A;border-top:2px dashed #E24B4A;height:0"></span>raw</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#378ADD"></span>AI smoothed</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#1D9E75"></span>final safe</span>
+    </div>
+    <div class="chart-wrap"><canvas id="chart-accel" role="img" aria-label="Acceleration comparison chart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="section-title"><i class="ti ti-chart-line" aria-hidden="true"></i>brake — raw vs processed</div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-sq" style="background:#E24B4A"></span>raw brake</span>
+      <span class="legend-item"><span class="legend-sq" style="background:#1D9E75"></span>processed</span>
+    </div>
+    <div class="chart-wrap"><canvas id="chart-brake" role="img" aria-label="Brake trace chart"></canvas></div>
+  </div>
+</div>
+
+<!-- Correction + Speed charts -->
+<div class="row row-2">
+  <div class="card">
+    <div class="section-title"><i class="ti ti-chart-area" aria-hidden="true"></i>AI correction signal</div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-sq" style="background:#9b59b6"></span>ODE + residual correction</span>
+    </div>
+    <div class="chart-wrap-sm"><canvas id="chart-corr" role="img" aria-label="AI correction signal chart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="section-title"><i class="ti ti-gauge" aria-hidden="true"></i>speed profile</div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-sq" style="background:#EF9F27"></span>vehicle speed</span>
+    </div>
+    <div class="chart-wrap-sm"><canvas id="chart-speed" role="img" aria-label="Speed profile chart"></canvas></div>
+  </div>
+</div>
+
+<!-- Metrics -->
+<div class="card">
+  <div class="section-title"><i class="ti ti-chart-bar" aria-hidden="true"></i>smoothness metrics — variance comparison</div>
+  <div class="metrics-grid" id="metrics-grid"></div>
+  <div class="legend-row">
+    <span class="legend-item"><span class="legend-sq" style="background:rgba(226,75,74,0.8)"></span>raw variance</span>
+    <span class="legend-item"><span class="legend-sq" style="background:rgba(29,158,117,0.8)"></span>smoothed variance</span>
+  </div>
+  <div class="chart-wrap-sm"><canvas id="chart-metrics" role="img" aria-label="Variance comparison bar chart"></canvas></div>
+</div>
+
+</div><!-- end .dash -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MAX_ACCEL=4.0,MAX_BRAKE=8.0,MAX_SPEED=61.11,DT=0.05,WINDOW=120;
+// MAX_SPEED = 220 km/h in m/s. RPM: 800 idle → 7000 max, redline 6000
+const MAX_KMH=220, MAX_RPM=7000, REDLINE_RPM=6000, IDLE_RPM=800;
+
+let state={
+  accelPedal:0,brakePedal:.10,pedalRate:.10,slope:0,
+  mode:'NORMAL',profile:'jerky',
+  handbrake:false,
+  sensors:{prox:true,pedalS:true,ai:true,safety:true}
+};
+let simTime=0,simSpeed=0;
+let histRaw=[],histAI=[],histFinal=[],histBrakeR=[],histBrakeF=[],histCorr=[],histSpeed=[],histT=[];
+
+// ── Badge + warning updates ──────────────────────────────────────────────────
+function updateBadge(id,on){
+  const el=document.getElementById('badge-'+id);
+  el.textContent=on?'ON':'OFF';
+  el.className='sensor-badge '+(on?'badge-on':'badge-off');
+  if(id==='safety') document.getElementById('warn-safety').classList.toggle('show',!on);
+  if(id==='ai')     document.getElementById('warn-ai').classList.toggle('show',!on);
+  if(id==='prox')   document.getElementById('warn-prox').classList.toggle('show',!on);
+  readSensors();
+}
+function readSensors(){
+  state.sensors.prox  =document.getElementById('tog-prox').checked;
+  state.sensors.pedalS=document.getElementById('tog-pedal-s').checked;
+  state.sensors.ai    =document.getElementById('tog-ai').checked;
+  state.sensors.safety=document.getElementById('tog-safety').checked;
+}
+document.getElementById('tog-prox').addEventListener('change',function(){updateBadge('prox',this.checked)});
+document.getElementById('tog-pedal-s').addEventListener('change',function(){updateBadge('pedal-s',this.checked)});
+document.getElementById('tog-ai').addEventListener('change',function(){updateBadge('ai',this.checked)});
+document.getElementById('tog-safety').addEventListener('change',function(){updateBadge('safety',this.checked)});
+document.getElementById('tog-hb').addEventListener('change',function(){
+  state.handbrake = this.checked;
+  const el = document.getElementById('badge-hb');
+  el.textContent = this.checked ? 'ON' : 'OFF';
+  el.className = 'sensor-badge ' + (this.checked ? 'badge-off' : 'badge-off');
+  // badge-off for OFF (grey/red tones), badge-warn for engaged
+  el.className = 'sensor-badge ' + (this.checked ? 'badge-warn' : 'badge-off');
+});
+
+// ── Physics ──────────────────────────────────────────────────────────────────
+function deterministicAccel(pa,spd){
+  // Only produce thrust if accelerator is actually pressed
+  if(pa <= 0) return 0;
+  // Increased sensitivity: steeper response curve
+  let sf=Math.max(0.2,1-0.55*(spd/MAX_SPEED));
+  return Math.pow(pa,0.7)*MAX_ACCEL*sf*1.35;
+}
+function deterministicBrake(pb,spd){
+  // Increased brake sensitivity
+  return Math.pow(pb,0.65)*MAX_BRAKE*(0.85+0.15*(spd/MAX_SPEED))*1.2;
+}
+function neuralODE(pa,pb,spd,baseA){
+  let x1=pa,x2=pb,x3=spd/MAX_SPEED,x4=baseA/MAX_ACCEL;
+  let h =Math.tanh(0.4*x1-0.3*x2+0.5*x3-0.2*x4+0.1);
+  let h2=Math.tanh(0.6*h+0.3*x1-0.4*x3);
+  return Math.tanh(0.5*h2+0.2*h)*MAX_ACCEL*0.3;
+}
+function residual(rate,spd,odeC){
+  let x1=Math.tanh(rate*2),x2=spd/MAX_SPEED,x3=odeC/MAX_ACCEL;
+  return Math.tanh(0.3*x1-0.2*x2+0.4*x3)*0.5;
+}
+function noiseForProfile(profile,t){
+  let base=0.4+0.2*Math.sin(t*0.4);
+  switch(profile){
+    case'smooth': return base;
+    case'jerky':{
+      let spike=(Math.random()<0.08)?0.4*Math.random():0;
+      let j=0.07*(Math.random()*2-1);
+      return Math.max(0,Math.min(1,base+spike+j));
+    }
+    case'highway': return Math.max(0,Math.min(1,0.55+0.05*Math.sin(t*0.15)+0.02*(Math.random()*2-1)));
+    case'stop_go':{
+      let ph=t%12;
+      if(ph<4)  return Math.max(0,Math.min(1,0.6+0.1*(Math.random()*2-1)));
+      if(ph<5)  return Math.max(0,0.6-(ph-4)*0.5);
+      if(ph<7)  return 0;
+      return 0;
+    }
+  }
+  return base;
+}
+
+function simulate(){
+  let pa=state.accelPedal,pb=state.brakePedal,rate=state.pedalRate,spd=simSpeed;
+  if(!state.sensors.pedalS){
+    pa=Math.max(0,Math.min(1,pa+0.25*(Math.random()-0.5)));
+    pb=Math.max(0,Math.min(1,pb+0.12*(Math.random()-0.5)));
+  }
+  // Only blend driver profile noise when accelerator is actually pressed
+  // This prevents the car from creeping forward without pedal input
+  let effectivePA;
+  if(pa > 0.01){
+    let noisyPA=noiseForProfile(state.profile,simTime);
+    effectivePA=Math.max(0,Math.min(1,(pa*0.75+noisyPA*0.25)));
+  } else {
+    effectivePA=0;
+  }
+
+  let baseA=deterministicAccel(effectivePA,spd);
+  let baseB=deterministicBrake(pb,spd);
+  let rawNet=baseA-baseB;
+
+  let emergency=(effectivePA>=0.85||pb>=0.85);
+  let modeRaw=state.mode==='RAW';
+  let aiActive=state.sensors.ai&&!modeRaw&&!emergency;
+  let smoothScale=state.mode==='NORMAL'?1.0:state.mode==='SPORT'?0.4:0.0;
+
+  let odeCorr=aiActive?neuralODE(effectivePA,pb,spd,baseA):0;
+  let resCorr=aiActive?residual(rate,spd,odeCorr):0;
+  let totalCorr=(odeCorr+resCorr)*smoothScale;
+  let aiOut=rawNet+totalCorr;
+  let aiOutBrake=baseB;
+
+  let finalOut=aiOut,finalBrake=aiOutBrake,clamped=false;
+  if(state.sensors.safety){
+    if(finalOut>MAX_ACCEL){finalOut=MAX_ACCEL;clamped=true;}
+    if(finalOut<-MAX_BRAKE){finalOut=-MAX_BRAKE;clamped=true;}
+    finalBrake=Math.min(finalBrake,MAX_BRAKE);
+  }
+
+  // Proximity override — use front sensor distance from proxState
+  if(state.sensors.prox && proxState.front.on && proxState.front.dist <= PROX_DANGER){
+    finalOut=Math.min(finalOut,0);
+    finalBrake=Math.max(finalBrake,MAX_BRAKE*0.7);
+  }
+
+  // Handbrake: adds 20–30% of MAX_BRAKE as constant braking force
+  if(state.handbrake){
+    const hbForce = MAX_BRAKE * 0.25; // 25% — midpoint of 20–30%
+    finalBrake = Math.min(MAX_BRAKE, finalBrake + hbForce);
+    finalOut   = finalOut - hbForce;
+    if(state.sensors.safety && finalOut < -MAX_BRAKE) finalOut = -MAX_BRAKE;
+  }
+
+  let slopeForce=Math.sin(state.slope*Math.PI/180)*9.8*0.08;
+  simSpeed=Math.max(0,Math.min(MAX_SPEED,simSpeed+(finalOut-slopeForce)*DT));
+  simTime+=DT;
+
+  // RPM: idle at rest, rises with accel pedal and speed, drops when braking
+  // Gear-simulated: approximates a 6-speed gearbox feel
+  const spdKmh = simSpeed * 3.6;
+  const gear = spdKmh < 20 ? 1 : spdKmh < 45 ? 2 : spdKmh < 80 ? 3 : spdKmh < 120 ? 4 : spdKmh < 160 ? 5 : 6;
+  const gearRatios = [0,3.5,2.1,1.45,1.05,0.78,0.62];
+  const wheelRpm = (simSpeed / (0.32 * Math.PI)) * 60;
+  let engineRpm = wheelRpm * gearRatios[gear] * 3.8 + IDLE_RPM;
+  engineRpm += pa * 1800;   // use raw pedal position, not noisy effectivePA
+  engineRpm -= pb * 600;
+  engineRpm = Math.max(IDLE_RPM, Math.min(MAX_RPM, engineRpm));
+  // Hard cap: no accel pressed → engine stays at idle (≤900)
+  if(pa <= 0.01) engineRpm = Math.min(900, engineRpm);
+
+  return{rawNet,aiOut,finalOut,rawBrake:baseB,finalBrake,correction:totalCorr,
+         spd:simSpeed,aiActive,clamped,effectivePA,odeCorr,resCorr,emergency,rpm:engineRpm};
+}
+
+function pushHistory(r){
+  histRaw.push(r.rawNet); histAI.push(r.aiOut); histFinal.push(r.finalOut);
+  histBrakeR.push(r.rawBrake); histBrakeF.push(r.finalBrake);
+  histCorr.push(r.correction); histSpeed.push(r.spd);
+  histT.push(simTime.toFixed(1));
+  if(histRaw.length>WINDOW){
+    histRaw.shift();histAI.shift();histFinal.shift();
+    histBrakeR.shift();histBrakeF.shift();histCorr.shift();histSpeed.shift();histT.shift();
+  }
+}
+
+// ── Charts ───────────────────────────────────────────────────────────────────
+const commonOpts={
+  responsive:true,maintainAspectRatio:false,animation:false,
+  interaction:{mode:'index',intersect:false},
+  plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a2e',titleColor:'#ecf0f1',bodyColor:'#8892a4',borderColor:'#2a2a3e',borderWidth:1}},
+  scales:{
+    x:{ticks:{color:'#5a6580',font:{size:10},maxTicksLimit:8,autoSkip:true},grid:{color:'rgba(42,42,62,0.8)'}},
+    y:{ticks:{color:'#5a6580',font:{size:10}},grid:{color:'rgba(42,42,62,0.8)'}}
+  }
+};
+function mkLine(id,datasets){
+  return new Chart(document.getElementById(id),{type:'line',data:{labels:[],datasets},options:JSON.parse(JSON.stringify(commonOpts))});
+}
+const cAccel=mkLine('chart-accel',[
+  {label:'raw',data:[],borderColor:'#E24B4A',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
+  {label:'AI smoothed',data:[],borderColor:'#378ADD',borderWidth:1.5,pointRadius:0,tension:0.4},
+  {label:'final',data:[],borderColor:'#1D9E75',borderWidth:2,pointRadius:0,tension:0.4}
+]);
+const cBrake=mkLine('chart-brake',[
+  {label:'raw brake',data:[],borderColor:'#E24B4A',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
+  {label:'processed',data:[],borderColor:'#1D9E75',borderWidth:2,pointRadius:0,tension:0.4}
+]);
+const cCorr=mkLine('chart-corr',[
+  {label:'AI correction',data:[],borderColor:'#9b59b6',borderWidth:1.5,pointRadius:0,tension:0.4,
+   fill:true,backgroundColor:'rgba(155,89,182,0.1)'}
+]);
+const cSpeed=mkLine('chart-speed',[
+  {label:'speed',data:[],borderColor:'#EF9F27',borderWidth:2,pointRadius:0,tension:0.4,
+   fill:true,backgroundColor:'rgba(239,159,39,0.08)'}
+]);
+const cMetrics=new Chart(document.getElementById('chart-metrics'),{
+  type:'bar',
+  data:{labels:[],datasets:[
+    {label:'raw variance',data:[],backgroundColor:'rgba(226,75,74,0.75)',borderRadius:4},
+    {label:'smoothed variance',data:[],backgroundColor:'rgba(29,158,117,0.75)',borderRadius:4}
+  ]},
+  options:{...JSON.parse(JSON.stringify(commonOpts)),plugins:{legend:{display:false}}}
+});
+
+// ── Analogue Gauges ───────────────────────────────────────────────────────────
+// Shared gauge renderer — draws on a canvas, semi-circle sweep 210° arc
+// startAngle = 210° from positive-x (bottom-left), sweep = 300° total
+const G_START = 210 * Math.PI / 180; // needle start angle (min value)
+const G_SWEEP = 240 * Math.PI / 180; // total arc sweep
+
+// Smooth needle state
+let _rpmDisplay = IDLE_RPM, _spdDisplay = 0;
+
+function drawGauge(canvasId, value, maxVal, label, zones, unitStr){
+  const canvas = document.getElementById(canvasId);
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  const cx = W/2, cy = H*0.88, r = Math.min(W,H*1.6)*0.44;
+
+  // Arc zones (each: {from, to, color} as fraction 0–1)
+  // Background arc
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, G_START, G_START + G_SWEEP);
+  ctx.strokeStyle = '#2a2a3e';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Coloured zone arcs
+  for(const z of zones){
+    const a1 = G_START + z.from * G_SWEEP;
+    const a2 = G_START + z.to   * G_SWEEP;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a1, a2);
+    ctx.strokeStyle = z.color;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'butt';
+    ctx.stroke();
+  }
+
+  // Tick marks
+  const ticks = 10;
+  for(let i = 0; i <= ticks; i++){
+    const frac = i / ticks;
+    const angle = G_START + frac * G_SWEEP;
+    const isMajor = (i % 2 === 0);
+    const r1 = r - (isMajor ? 13 : 8);
+    const r2 = r - 1;
+    const x1 = cx + Math.cos(angle) * r1;
+    const y1 = cy + Math.sin(angle) * r1;
+    const x2 = cx + Math.cos(angle) * r2;
+    const y2 = cy + Math.sin(angle) * r2;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.strokeStyle = isMajor ? '#8892a4' : '#4a4a6e';
+    ctx.lineWidth = isMajor ? 1.5 : 1;
+    ctx.stroke();
+
+    // Tick labels (major only)
+    if(isMajor){
+      const lval = Math.round(frac * maxVal);
+      const lx = cx + Math.cos(angle) * (r1 - 10);
+      const ly = cy + Math.sin(angle) * (r1 - 10);
+      ctx.fillStyle = '#5a6580';
+      ctx.font = '7px system-ui';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lval >= 1000 ? (lval/1000).toFixed(0)+'k' : lval, lx, ly);
+    }
+  }
+
+  // Needle
+  const frac = Math.max(0, Math.min(1, value / maxVal));
+  const needleAngle = G_START + frac * G_SWEEP;
+  const nr = r - 14;
+  const nx = cx + Math.cos(needleAngle) * nr;
+  const ny = cy + Math.sin(needleAngle) * nr;
+
+  // Needle shadow
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Needle body
+  const needleColor = frac > (REDLINE_RPM/MAX_RPM) && label==='RPM' ? '#E24B4A'
+                    : frac > 0.8 ? '#EF9F27'
+                    : '#ecf0f1';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(nx, ny);
+  ctx.strokeStyle = needleColor;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Centre cap
+  ctx.beginPath();
+  ctx.arc(cx, cy, 5, 0, Math.PI*2);
+  ctx.fillStyle = '#ecf0f1';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI*2);
+  ctx.fillStyle = '#0f0f1a';
+  ctx.fill();
+}
+
+function updateGauges(r){
+  // Smooth needle movement (lerp)
+  _rpmDisplay += (r.rpm - _rpmDisplay) * 0.18;
+  _spdDisplay += (r.spd * 3.6 - _spdDisplay) * 0.12;
+
+  // RPM gauge zones: green 0–60%, yellow 60–85%, red 85–100%
+  drawGauge('gauge-rpm', _rpmDisplay, MAX_RPM, 'RPM', [
+    {from:0,    to:0.60, color:'rgba(29,158,117,0.6)'},
+    {from:0.60, to:0.857,color:'rgba(239,159,39,0.7)'},
+    {from:0.857,to:1.0,  color:'rgba(226,75,74,0.85)'},
+  ], 'rpm');
+
+  // Speed gauge zones: green 0–60%, amber 60–82%, red 82–100%
+  drawGauge('gauge-spd', _spdDisplay, MAX_KMH, 'SPD', [
+    {from:0,    to:0.60, color:'rgba(55,138,221,0.6)'},
+    {from:0.60, to:0.82, color:'rgba(239,159,39,0.7)'},
+    {from:0.82, to:1.0,  color:'rgba(226,75,74,0.85)'},
+  ], 'km/h');
+
+  document.getElementById('m-rpm').innerHTML  = Math.round(_rpmDisplay).toLocaleString()+' <span style="font-size:11px;color:#8892a4">rpm</span>';
+  document.getElementById('m-speed').innerHTML = _spdDisplay.toFixed(1)+' <span style="font-size:11px;color:#8892a4">km/h</span>';
+}
+
+
+function variance(arr){
+  if(arr.length<2)return 0;
+  let m=arr.reduce((a,b)=>a+b,0)/arr.length;
+  return arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length;
+}
+
+function updateCharts(){
+  function push(chart,...arrs){
+    chart.data.labels=histT;
+    arrs.forEach((d,i)=>chart.data.datasets[i].data=d);
+    chart.update('none');
+  }
+  push(cAccel,histRaw,histAI,histFinal);
+  push(cBrake,histBrakeR,histBrakeF);
+  push(cCorr,histCorr);
+  push(cSpeed,histSpeed);
+
+  let vRaw=variance(histRaw),vSmooth=variance(histFinal);
+  let vBrR=variance(histBrakeR),vBrS=variance(histBrakeF);
+  cMetrics.data.labels=['Accel','Brake'];
+  cMetrics.data.datasets[0].data=[+vRaw.toFixed(4),+vBrR.toFixed(4)];
+  cMetrics.data.datasets[1].data=[+vSmooth.toFixed(4),+vBrS.toFixed(4)];
+  cMetrics.update('none');
+
+  let gain=vRaw>0?(100*(1-vSmooth/vRaw)):0;
+  document.getElementById('metrics-grid').innerHTML=`
+    <div class="metric-card"><div class="metric-label">raw variance</div><div class="metric-value" style="font-size:17px">${vRaw.toFixed(4)}</div></div>
+    <div class="metric-card"><div class="metric-label">smooth variance</div><div class="metric-value" style="font-size:17px">${vSmooth.toFixed(4)}</div></div>
+    <div class="metric-card"><div class="metric-label">smoothness gain</div><div class="metric-value" style="font-size:17px;color:${gain>0?'#1D9E75':'#E24B4A'}">${gain.toFixed(1)}%</div></div>
+    <div class="metric-card"><div class="metric-label">safety clamps (total)</div><div class="metric-value" style="font-size:17px" id="clamp-count">0</div></div>
+  `;
+}
+
+let clampCount=0;
+function updateMetrics(r){
+  let pa=state.accelPedal*100;
+  document.getElementById('m-pedal').innerHTML=pa.toFixed(0)+'<span class="metric-unit">%</span>';
+  document.getElementById('bar-pedal').style.width=pa+'%';
+  document.getElementById('m-brake').innerHTML=r.finalBrake.toFixed(2)+'<span class="metric-unit">m/s²</span>';
+  document.getElementById('bar-brake').style.width=(r.finalBrake/MAX_BRAKE*100)+'%';
+  document.getElementById('hdr-time').textContent='t = '+simTime.toFixed(1)+' s';
+
+  // Small accel bar below RPM gauge
+  const aval=Math.max(0,r.finalOut);
+  const apct=Math.min(100,aval/MAX_ACCEL*100);
+  const accelBar=document.getElementById('bar-accel-small');
+  const accelValEl=document.getElementById('m-accel-val');
+  if(accelBar){
+    accelBar.style.width=apct+'%';
+    accelBar.style.background=apct>75?'#E24B4A':apct>45?'#EF9F27':'#1D9E75';
+  }
+  if(accelValEl) accelValEl.textContent=aval.toFixed(2)+' m/s²';
+
+  updateGauges(r);
+
+  let modeEl=document.getElementById('hdr-mode');
+  modeEl.textContent=state.mode;
+  modeEl.className='sensor-badge '+(state.mode==='RAW'?'badge-off':state.mode==='SPORT'?'badge-warn':'badge-on');
+
+  let aiEl=document.getElementById('hdr-ai');
+  aiEl.innerHTML=r.aiActive
+    ?'<span class="status-dot dot-green"></span>AI ACTIVE'
+    :'<span class="status-dot dot-red"></span>AI OFF';
+  aiEl.className='sensor-badge '+(r.aiActive?'badge-on':'badge-off');
+
+  if(r.clamped){clampCount++;let cc=document.getElementById('clamp-count');if(cc)cc.textContent=clampCount;}
+
+  // Drive mode label helper
+  const modeLabel = state.mode==='NORMAL' ? 'Normal (full AI)'
+                  : state.mode==='SPORT'  ? 'Sport (reduced AI)'
+                  :                         'Raw (AI off)';
+  const modeColor = state.mode==='NORMAL' ? '#1D9E75'
+                  : state.mode==='SPORT'  ? '#EF9F27'
+                  :                         '#E24B4A';
+
+  // Per-direction prox sensor status
+  const pdirs = ['front','rear','left','right'];
+  const proxLines = pdirs.map(d=>{
+    const ps = proxState[d];
+    const col = !ps.on ? '#4a4a6e'
+              : ps.dist <= PROX_DANGER ? '#E24B4A'
+              : ps.dist <= PROX_WARN   ? '#EF9F27'
+              :                          '#1D9E75';
+    const label = !ps.on ? 'OFF'
+                : ps.dist <= PROX_DANGER ? 'DANGER ('+ps.dist.toFixed(1)+'m)'
+                : ps.dist <= PROX_WARN   ? 'WARN ('+ps.dist.toFixed(1)+'m)'
+                :                          'clear ('+ps.dist.toFixed(1)+'m)';
+    return `Sensor ${d.charAt(0).toUpperCase()+d.slice(1)}: <b style="color:${col}">${label}</b>`;
+  });
+
+  let lines=[
+    'Drive mode: <b style="color:'+modeColor+'">'+modeLabel+'</b>',
+    'AI active: <b style="color:'+(r.aiActive?'#1D9E75':'#E24B4A')+'">'+(r.aiActive?'yes':'no')+'</b>',
+    'Emergency override: <b style="color:'+(r.emergency?'#E24B4A':'#8892a4')+'">'+(r.emergency?'YES':'no')+'</b>',
+    'Handbrake: <b style="color:'+(state.handbrake?'#E24B4A':'#1D9E75')+'">'+(state.handbrake?'ENGAGED (25% brake)':'released')+'</b>',
+    'Pedal sensor: <b style="color:'+(state.sensors.pedalS?'#1D9E75':'#E24B4A')+'">'+(state.sensors.pedalS?'validated':'DEGRADED')+'</b>',
+    'Safety clamp: <b style="color:'+(state.sensors.safety?'#1D9E75':'#E24B4A')+'">'+(state.sensors.safety?'active':'DISABLED')+'</b>',
+    '─────────────',
+    ...proxLines,
+  ];
+  document.getElementById('sys-status').innerHTML=lines.join('<br>');
+}
+
+function updatePipeline(r){
+  let steps=[
+    {label:'pedal input',     val:(state.accelPedal*100).toFixed(0)+'%',      bg:'#0c1e35',tc:'#378ADD',bc:'#378ADD'},
+    {label:'deterministic',   val:r.rawNet.toFixed(3)+' m/s²',               bg:'#1f1500',tc:'#EF9F27',bc:'#EF9F27'},
+    {label:'neural ODE',      val:(r.odeCorr>=0?'+':'')+r.odeCorr.toFixed(3),bg:'#160e2e',tc:'#9b59b6',bc:'#9b59b6'},
+    {label:'residual net',    val:(r.resCorr>=0?'+':'')+r.resCorr.toFixed(3),bg:'#0a1a0a',tc:'#1D9E75',bc:'#1D9E75'},
+    {label:'safety clamp',    val:r.clamped?'CLAMPED':'pass',                 bg:r.clamped?'#2e0a0a':'#0a1a0a',tc:r.clamped?'#E24B4A':'#1D9E75',bc:r.clamped?'#E24B4A':'#1D9E75'},
+    {label:'final output',    val:r.finalOut.toFixed(3)+' m/s²',              bg:'#0a2e1e',tc:'#1D9E75',bc:'#1D9E75'},
+  ];
+  document.getElementById('pipeline-row').innerHTML=steps.map((s,i)=>`
+    <div class="pipe-box">
+      <div class="pipe-label" style="background:${s.bg};color:${s.tc};border:0.5px solid ${s.bc}">${s.label}</div>
+      <div class="pipe-val">${s.val}</div>
+    </div>
+    ${i<steps.length-1?'<span class="pipe-arrow">→</span>':''}
+  `).join('');
+}
+
+// ── Slider wiring ─────────────────────────────────────────────────────────────
+function readSliders(){
+  state.accelPedal=document.getElementById('sl-accel').value/100;
+  state.brakePedal=document.getElementById('sl-brake').value/100;
+  state.pedalRate =document.getElementById('sl-rate').value/100;
+  state.slope     =+document.getElementById('sl-slope').value;
+  state.mode      =document.getElementById('drive-mode').value;
+  state.profile   =document.getElementById('driver-profile').value;
+  document.getElementById('sv-accel').textContent=(state.accelPedal*100|0)+'%';
+  document.getElementById('sv-brake').textContent=(state.brakePedal*100|0)+'%';
+  document.getElementById('sv-rate').textContent =(state.pedalRate*100|0)+'%/s';
+  document.getElementById('sv-slope').textContent=state.slope+'°';
+}
+['sl-accel','sl-brake','sl-rate','sl-slope','drive-mode','driver-profile']
+  .forEach(id=>document.getElementById(id).addEventListener('input',readSliders));
+
+// ── Main tick ────────────────────────────────────────────────────────────────
+function tick(){
+  readSliders();
+  readSensors();
+  let r=simulate();
+  pushHistory(r);
+  updateMetrics(r);
+  updatePipeline(r);
+  updateCharts();
+}
+
+// ── Proximity Sensors ────────────────────────────────────────────────────────
+const PROX_DIRS = ['front','rear','left','right'];
+const PROX_MAX_DIST = 5.0; // metres, sensor range
+const PROX_WARN     = 2.5; // warn threshold
+const PROX_DANGER   = 1.0; // danger threshold
+
+// Simulated obstacle distances per direction (metres), randomised each tick
+let proxState = {
+  front: { on: true, vol: 80, dist: PROX_MAX_DIST },
+  rear:  { on: true, vol: 80, dist: PROX_MAX_DIST },
+  left:  { on: true, vol: 80, dist: PROX_MAX_DIST },
+  right: { on: true, vol: 80, dist: PROX_MAX_DIST },
+};
+// Simulate slow-drifting obstacles so the radar animates naturally
+let proxTarget = { front:4.2, rear:4.8, left:3.6, right:4.5 };
+let proxDrift  = { front:0, rear:0, left:0, right:0 };
+
+// Web Audio beep (one AudioContext shared)
+let _actx = null;
+function getACtx(){ if(!_actx) _actx = new (window.AudioContext||window.webkitAudioContext)(); return _actx; }
+function beepDir(dir, vol){
+  if(vol<=0) return;
+  try{
+    const ctx = getACtx();
+    const osc = ctx.createOscillator();
+    const gain= ctx.createGain();
+    // pitch encodes direction: front=880 rear=440 left=660 right=550
+    const pitches={front:880,rear:440,left:660,right:550};
+    osc.frequency.value = pitches[dir]||660;
+    osc.type='sine';
+    gain.gain.value = (vol/100)*0.18;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime+0.06);
+  }catch(e){}
+}
+
+function proxToggle(dir, on){
+  proxState[dir].on = on;
+  const badge = document.getElementById('pbadge-'+dir);
+  badge.textContent = on ? 'ON' : 'OFF';
+  badge.className   = 'sensor-badge '+(on ? 'badge-on' : 'badge-off');
+  document.getElementById('ps-'+dir).classList.toggle('sensor-off', !on);
+}
+
+function proxVolChange(dir, val){
+  proxState[dir].vol = +val;
+  document.getElementById('pvv-'+dir).textContent = val+'%';
+}
+
+// Simulate obstacle drift
+function proxSimTick(){
+  PROX_DIRS.forEach(dir=>{
+    // Random slow drift toward/away from car
+    proxDrift[dir] += (Math.random()-0.5)*0.15;
+    proxDrift[dir] = Math.max(-0.3, Math.min(0.3, proxDrift[dir]));
+    proxTarget[dir] = Math.max(0.3, Math.min(PROX_MAX_DIST, proxTarget[dir]+proxDrift[dir]));
+    // Smooth toward target
+    proxState[dir].dist += (proxTarget[dir]-proxState[dir].dist)*0.25;
+  });
+}
+
+let _beepTimers = {};
+function proxUpdateUI(){
+  proxSimTick();
+  let anyDanger=false, anyWarn=false;
+  const dangerDirs=[], warnDirs=[];
+
+  PROX_DIRS.forEach(dir=>{
+    const ps  = proxState[dir];
+    const dist= ps.dist;
+    const pct = Math.max(0,Math.min(100, (1 - dist/PROX_MAX_DIST)*100 ));
+
+    // Distance text
+    const distEl = document.getElementById('pdist-'+dir);
+    if(ps.on) distEl.innerHTML = dist.toFixed(1)+'<span class="prox-dist-unit"> m</span>';
+    else       distEl.innerHTML = '—<span class="prox-dist-unit"> m</span>';
+
+    // Bar colour
+    let barCol = '#1D9E75';
+    let alertCls = '';
+    if(ps.on){
+      if(dist <= PROX_DANGER){  barCol='#E24B4A'; alertCls='alert-danger'; anyDanger=true; dangerDirs.push(dir); }
+      else if(dist <= PROX_WARN){ barCol='#EF9F27'; alertCls='alert-warn';  anyWarn=true;  warnDirs.push(dir);   }
+    }
+    const bar = document.getElementById('pbar-'+dir);
+    bar.style.width   = ps.on ? pct+'%' : '0%';
+    bar.style.background = barCol;
+
+    const card = document.getElementById('ps-'+dir);
+    card.className = 'prox-sensor'+(alertCls?' '+alertCls:'')+(ps.on?'':' sensor-off');
+
+    // Radar dot colour
+    const dot = document.getElementById('rdot-'+dir);
+    if(!ps.on){ dot.setAttribute('fill','#4a4a6e'); }
+    else if(dist<=PROX_DANGER){ dot.setAttribute('fill','#E24B4A'); }
+    else if(dist<=PROX_WARN){   dot.setAttribute('fill','#EF9F27'); }
+    else{                        dot.setAttribute('fill','#1D9E75'); }
+
+    // Radar beam arc
+    updateRadarBeam(dir, dist, ps.on, barCol);
+
+    // Beep scheduling based on proximity
+    if(ps.on && dist <= PROX_WARN){
+      const interval = dist<=PROX_DANGER ? 300 : 700; // faster when closer
+      if(!_beepTimers[dir]){
+        _beepTimers[dir] = setInterval(()=>{ if(proxState[dir].on) beepDir(dir, proxState[dir].vol); }, interval);
+      }
+    } else {
+      if(_beepTimers[dir]){ clearInterval(_beepTimers[dir]); _beepTimers[dir]=null; }
+    }
+  });
+
+  // Alert banners
+  const dangerBanner = document.getElementById('prox-danger');
+  const warnBanner   = document.getElementById('prox-warn');
+  if(anyDanger){
+    dangerBanner.classList.add('show');
+    document.getElementById('prox-danger-txt').textContent =
+      'DANGER — obstacle < '+PROX_DANGER+'m: '+dangerDirs.map(d=>d.charAt(0).toUpperCase()+d.slice(1)).join(', ');
+  } else { dangerBanner.classList.remove('show'); }
+  if(anyWarn && !anyDanger){
+    warnBanner.classList.add('show');
+    document.getElementById('prox-warn-txt').textContent =
+      'WARNING — obstacle < '+PROX_WARN+'m: '+warnDirs.map(d=>d.charAt(0).toUpperCase()+d.slice(1)).join(', ');
+  } else { warnBanner.classList.remove('show'); }
+}
+
+// SVG radar beam: sector arc from sensor origin toward edge
+function updateRadarBeam(dir, dist, on, col){
+  const beam = document.getElementById('rbeam-'+dir);
+  if(!on){ beam.setAttribute('d',''); return; }
+
+  const cx=90, cy=90;
+  // sensor origin, angle, and beam spread
+  const cfg = {
+    front: { ox:90, oy:58, angleDeg:-90, spread:50 },
+    rear:  { ox:90, oy:122,angleDeg: 90, spread:50 },
+    left:  { ox:68, oy:90, angleDeg:180, spread:50 },
+    right: { ox:112,oy:90, angleDeg:  0, spread:50 },
+  }[dir];
+
+  // beam length proportional to (1 - dist/MAX) capped, in SVG px (max 60px)
+  const len = Math.max(6, (1 - dist/PROX_MAX_DIST)*60);
+  const halfSpread = cfg.spread/2 * Math.PI/180;
+  const baseAngle  = cfg.angleDeg * Math.PI/180;
+
+  const a1 = baseAngle - halfSpread;
+  const a2 = baseAngle + halfSpread;
+  const x1 = cfg.ox + len*Math.cos(a1);
+  const y1 = cfg.oy + len*Math.sin(a1);
+  const x2 = cfg.ox + len*Math.cos(a2);
+  const y2 = cfg.oy + len*Math.sin(a2);
+
+  const d = `M${cfg.ox},${cfg.oy} L${x1.toFixed(1)},${y1.toFixed(1)} A${len},${len} 0 0,1 ${x2.toFixed(1)},${y2.toFixed(1)} Z`;
+  beam.setAttribute('d', d);
+  beam.setAttribute('fill', col.replace(')',',0.15)').replace('rgb','rgba').replace('#1D9E75','rgba(29,158,117,0.15)').replace('#EF9F27','rgba(239,159,39,0.2)').replace('#E24B4A','rgba(226,75,74,0.2)'));
+  beam.setAttribute('stroke', col);
+}
+
+setInterval(proxUpdateUI, 100);
+proxUpdateUI();
+
+setInterval(tick,100);
+tick();
+</script>
+</body>
+</html>
