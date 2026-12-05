@@ -1,0 +1,10 @@
+{
+  "time": 0,
+  "raw_pedal": 0.429248,
+  "ai_smoothed": 1.66347,
+  "final_output": 1.66347,
+  "speed": 5.06439,
+  "ai_active": true,
+  "clamped": false,
+  "mode": "NORMAL"
+}
